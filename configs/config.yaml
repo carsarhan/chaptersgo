@@ -1,0 +1,50 @@
+# kubeeye 配置示例
+#
+# 优先级（低 → 高）：内置默认值 < 本文件 < 环境变量(KUBEEYE_*) < 命令行 flag
+# 本文件刻意只写"需要改的项"，其余用默认值 —— 这是配置即代码的最佳实践：
+# 文件越短，越容易 review，也越不容易被未知字段坑到。
+
+# 数据源模式：mock（假数据，无需集群）| k8s（真实集群，需 -tags k8s 构建）
+mode: mock
+
+cluster:
+  # 为空时走 client-go 默认查找链：--kubeconfig > $KUBECONFIG > ~/.kube/config > in-cluster
+  kubeconfig: ""
+  context: ""
+  clusterName: default
+  # 为空表示全部命名空间
+  namespaces: []
+
+collect:
+  # 单次采集总超时。写成 "30s" 而不是 30 —— 单位自解释，杜绝秒/毫秒之惑
+  timeout: 30s
+  # 并发采集器数量。不要调太高：会打爆 APIServer 的限流（默认 QPS=5）
+  concurrency: 4
+  collectors: []
+
+check:
+  # 规则并发执行的 worker 数
+  workers: 8
+  # 禁用的规则（ID 见 `kubeeye rules`）
+  disable: []
+  podPendingFor: 5m
+  podRestartHigh: 10
+  # 为空 = 以集群内多数派 kubelet 版本为基线
+  nodeVersionSkew: ""
+
+server:
+  listen: ":8080"
+  metricsPath: "/metrics"
+  # 后台采集周期；0 = 只在请求时采集
+  refresh: 60s
+  readTimeout: 10s
+  writeTimeout: 30s
+  idleTimeout: 60s
+  shutdownTimeout: 15s
+  # pprof 有信息泄露风险，默认关闭；排障时临时开启
+  pprof: false
+
+log:
+  level: info
+  format: text
+  addSource: false
